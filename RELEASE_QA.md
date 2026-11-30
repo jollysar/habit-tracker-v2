@@ -16,12 +16,12 @@ Use this list on the exact archive intended for TestFlight. Test at minimum on o
 - [x] Unsigned arm64 iPhone/iPad device archive builds successfully.
 - [x] iPhone 17 Pro simulator launches and respects the notch, status bar, and home indicator.
 - [x] iPad (A16) simulator launches with reachable navigation and no system-UI collision.
-- [ ] Final signed archive validates in Xcode Organizer.
+- [x] Final signed archive validates and uploads successfully to App Store Connect.
 
 ## iPhone and iPad smoke test
 
 - [ ] First launch fits below the status bar and above the home indicator.
-- [ ] Today, Week, Calendar, Analytics, and Settings fit without clipped content.
+- [ ] Today, Calendar, and Settings fit without clipped content.
 - [ ] Portrait and landscape behave correctly on iPad; supported iPhone orientations do not overlap system UI.
 - [ ] Dynamic Type at the largest accessibility size keeps primary actions usable.
 - [ ] VoiceOver announces every tab, habit, completion control, progress indicator, and dialog action clearly.
@@ -32,10 +32,10 @@ Use this list on the exact archive intended for TestFlight. Test at minimum on o
 
 - [ ] Create one daily habit and one weekly numeric habit; edit each and choose each tree type.
 - [ ] Complete, undo, and re-complete a habit; progress and tree stage animate and remain correct after relaunch.
-- [ ] Swipe left on a habit to reveal Delete; cancel once and delete once.
+- [ ] Archive a habit from the long-press menu; cancel once and archive once.
 - [ ] Long-press a habit; the menu appears above surrounding rows and each action works.
 - [ ] Swipe the page right to the previous day; the transition is smooth and previous dates fit on one line.
-- [ ] Verify the current day, previous day, week, calendar, analytics, and settings all show consistent data.
+- [ ] Verify the current day, previous day, weekly habits, calendar, and settings all show consistent data.
 - [ ] Archive/delete behaviour does not show removed habits in active lists.
 
 ## Notifications and data safety
