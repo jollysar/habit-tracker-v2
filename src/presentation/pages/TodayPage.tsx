@@ -172,6 +172,7 @@ export function TodayPage({
       if (selectedDate >= localDate) {
         pageRef.current?.style.removeProperty("transform");
         pageRef.current?.style.removeProperty("opacity");
+        pageRef.current?.style.removeProperty("will-change");
         return;
       }
       candidate = localDate;
@@ -184,41 +185,43 @@ export function TodayPage({
       if (page) {
         page.style.transform = "";
         page.style.opacity = "";
+        page.style.willChange = "";
       }
       onSelectDate(candidate);
       return;
     }
 
     dateTransitionInProgress.current = true;
-    const outgoingX = direction === "previous" ? "12%" : "-12%";
-    const incomingX = direction === "previous" ? "-12%" : "12%";
+    const exitDistance = Math.min(144, Math.max(118, window.innerWidth * 0.3));
+    const entryDistance = Math.min(72, Math.max(52, window.innerWidth * 0.15));
+    const outgoingX = direction === "previous" ? exitDistance : -exitDistance;
+    const incomingX = direction === "previous" ? -entryDistance : entryDistance;
     const startingTransform = page.style.transform || "translate3d(0, 0, 0)";
     const startingOpacity = page.style.opacity ? Number(page.style.opacity) : 1;
     page.style.transform = "";
     page.style.opacity = "";
+    page.style.willChange = "transform, opacity";
     let dateChanged = false;
 
     try {
       await page.animate(
         [
           { transform: startingTransform, opacity: startingOpacity },
-          { transform: `translate3d(${outgoingX}, 0, 0)`, opacity: 0.72 },
+          { transform: `translate3d(${outgoingX}px, 0, 0)`, opacity: 0.86 },
         ],
-        { duration: 170, easing: "cubic-bezier(0.32, 0, 0.67, 0)", fill: "forwards" },
+        { duration: 90, easing: "cubic-bezier(0.3, 0, 0.8, 0.15)", fill: "forwards" },
       ).finished;
 
       dateChanged = true;
       onSelectDate(candidate);
-      await new Promise<void>((resolve) => {
-        window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve()));
-      });
+      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
 
       await page.animate(
         [
-          { transform: `translate3d(${incomingX}, 0, 0)`, opacity: 0.72 },
+          { transform: `translate3d(${incomingX}px, 0, 0)`, opacity: 0.86 },
           { transform: "translate3d(0, 0, 0)", opacity: 1 },
         ],
-        { duration: 270, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" },
+        { duration: 180, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" },
       ).finished;
     } catch {
       if (!dateChanged) onSelectDate(candidate);
@@ -226,6 +229,7 @@ export function TodayPage({
       page.getAnimations().forEach((animation) => animation.cancel());
       page.style.transform = "";
       page.style.opacity = "";
+      page.style.willChange = "";
       dateTransitionInProgress.current = false;
     }
   };
@@ -242,9 +246,12 @@ export function TodayPage({
         { transform: startingTransform, opacity: startingOpacity },
         { transform: "translate3d(0, 0, 0)", opacity: 1 },
       ],
-      { duration: 180, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+      { duration: 125, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
     );
-    void animation.finished.catch(() => undefined).finally(() => animation.cancel());
+    void animation.finished.catch(() => undefined).finally(() => {
+      animation.cancel();
+      page.style.willChange = "";
+    });
   };
 
   const swipeHandlers = useHorizontalDateSwipe(
@@ -252,9 +259,10 @@ export function TodayPage({
     (horizontalDistance) => {
       const page = pageRef.current;
       if (!page || dateTransitionInProgress.current) return;
-      const travel = Math.max(-76, Math.min(76, horizontalDistance * 0.34));
+      const travel = Math.max(-112, Math.min(112, horizontalDistance * 0.72));
+      page.style.willChange = "transform, opacity";
       page.style.transform = `translate3d(${travel}px, 0, 0)`;
-      page.style.opacity = String(1 - Math.min(0.12, Math.abs(travel) / 640));
+      page.style.opacity = String(1 - Math.min(0.08, Math.abs(travel) / 1_400));
     },
     settleSwipePreview,
   );

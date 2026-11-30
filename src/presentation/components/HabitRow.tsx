@@ -168,6 +168,9 @@ export function HabitRow({
           plantType={habit.plantType}
           streak={habit.streak}
           cadence="day"
+          onActivate={onToggle}
+          activationLabel={isComplete ? `Mark ${habit.name} incomplete` : `Complete ${habit.name}`}
+          pressed={isComplete}
         />
         {menuOpen && createPortal(
           <>

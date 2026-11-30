@@ -1,4 +1,4 @@
-import { useRef, type TouchEventHandler } from "react";
+import { useEffect, useRef, type MouseEventHandler, type TouchEventHandler } from "react";
 
 type SwipeDirection = "previous" | "next";
 
@@ -7,8 +7,8 @@ interface TouchPoint {
   readonly y: number;
 }
 
-const SWIPE_THRESHOLD = 56;
-const HORIZONTAL_BIAS = 1.35;
+const SWIPE_THRESHOLD = 44;
+const HORIZONTAL_BIAS = 1.25;
 const INTERACTIVE_SELECTOR = "input, select, textarea, [role='dialog'], [role='menu']";
 
 export function horizontalSwipeDirection(
@@ -24,9 +24,9 @@ export function horizontalSwipeDirection(
 
 export function shouldHandleDateSwipe(
   _direction: SwipeDirection,
-  startedOnHabitRow: boolean,
+  childGestureClaimed: boolean,
 ): boolean {
-  return !startedOnHabitRow;
+  return !childGestureClaimed;
 }
 
 export function useHorizontalDateSwipe(
@@ -38,50 +38,83 @@ export function useHorizontalDateSwipe(
   readonly onTouchMove: TouchEventHandler<HTMLDivElement>;
   readonly onTouchEnd: TouchEventHandler<HTMLDivElement>;
   readonly onTouchCancel: TouchEventHandler<HTMLDivElement>;
+  readonly onClickCapture: MouseEventHandler<HTMLDivElement>;
 } {
   const touchStart = useRef<TouchPoint | undefined>(undefined);
-  const startedOnHabitRow = useRef(false);
+  const childGestureClaimed = useRef(false);
+  const suppressNextClick = useRef(false);
+  const clickSuppressionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const brieflySuppressClick = () => {
+    suppressNextClick.current = true;
+    if (clickSuppressionTimer.current) clearTimeout(clickSuppressionTimer.current);
+    clickSuppressionTimer.current = setTimeout(() => {
+      suppressNextClick.current = false;
+    }, 450);
+  };
+
+  useEffect(() => () => {
+    if (clickSuppressionTimer.current) clearTimeout(clickSuppressionTimer.current);
+  }, []);
 
   const onTouchStart: TouchEventHandler<HTMLDivElement> = (event) => {
     const target = event.target as HTMLElement;
     if (target.closest(INTERACTIVE_SELECTOR)) {
       touchStart.current = undefined;
-      startedOnHabitRow.current = false;
+      childGestureClaimed.current = false;
       return;
     }
     const touch = event.touches[0];
     touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : undefined;
-    startedOnHabitRow.current = Boolean(target.closest("[data-habit-row]"));
+    childGestureClaimed.current = false;
   };
 
   const onTouchMove: TouchEventHandler<HTMLDivElement> = (event) => {
     const start = touchStart.current;
     const touch = event.touches[0];
-    if (!start || !touch || startedOnHabitRow.current) return;
+    if (!start || !touch) return;
+    if (event.defaultPrevented) {
+      if (!childGestureClaimed.current) onCancel?.();
+      childGestureClaimed.current = true;
+      return;
+    }
     const horizontalDistance = touch.clientX - start.x;
     const verticalDistance = touch.clientY - start.y;
-    if (Math.abs(horizontalDistance) < 8) return;
-    if (Math.abs(horizontalDistance) < Math.abs(verticalDistance) * 1.15) return;
+    if (Math.abs(horizontalDistance) < 6) return;
+    if (Math.abs(horizontalDistance) < Math.abs(verticalDistance) * 1.1) return;
+    if (event.cancelable) event.preventDefault();
     onProgress?.(horizontalDistance);
   };
 
   const onTouchEnd: TouchEventHandler<HTMLDivElement> = (event) => {
     const start = touchStart.current;
     touchStart.current = undefined;
-    const wasHabitRow = startedOnHabitRow.current;
-    startedOnHabitRow.current = false;
+    const wasClaimed = childGestureClaimed.current;
+    childGestureClaimed.current = false;
     const touch = event.changedTouches[0];
     if (!start || !touch) return;
     const direction = horizontalSwipeDirection(start, { x: touch.clientX, y: touch.clientY });
-    if (direction && shouldHandleDateSwipe(direction, wasHabitRow)) onSwipe(direction);
-    else if (!wasHabitRow) onCancel?.();
+    if (direction && shouldHandleDateSwipe(direction, wasClaimed)) {
+      brieflySuppressClick();
+      onSwipe(direction);
+    } else {
+      onCancel?.();
+    }
   };
 
   const onTouchCancel: TouchEventHandler<HTMLDivElement> = () => {
     touchStart.current = undefined;
-    startedOnHabitRow.current = false;
+    childGestureClaimed.current = false;
     onCancel?.();
   };
 
-  return { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel };
+  const onClickCapture: MouseEventHandler<HTMLDivElement> = (event) => {
+    if (!suppressNextClick.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    suppressNextClick.current = false;
+    if (clickSuppressionTimer.current) clearTimeout(clickSuppressionTimer.current);
+  };
+
+  return { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel, onClickCapture };
 }
