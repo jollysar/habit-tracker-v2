@@ -466,7 +466,10 @@ export function HabitDialog({
                   const next = !current;
                   if (next) {
                     window.requestAnimationFrame(() => {
-                      advancedSectionRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+                      const advancedSection = advancedSectionRef.current;
+                      if (typeof advancedSection?.scrollIntoView === "function") {
+                        advancedSection.scrollIntoView({ block: "nearest", behavior: "smooth" });
+                      }
                     });
                   }
                   return next;

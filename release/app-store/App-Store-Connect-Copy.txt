@@ -28,13 +28,13 @@ Keywords
 habits,routine,goals,streaks,daily,weekly,productivity,self care,tracker,growth
 
 Support URL
-https://jollysar.github.io/habit-tracker-v2/support.html
+https://jollysar.github.io/habit-tracker-v2/docs/support.html
 
 Marketing URL
-https://jollysar.github.io/habit-tracker-v2/
+https://jollysar.github.io/habit-tracker-v2/docs/
 
 Privacy Policy URL
-https://jollysar.github.io/habit-tracker-v2/privacy.html
+https://jollysar.github.io/habit-tracker-v2/docs/privacy.html
 
 Version
 1.0

@@ -46,9 +46,9 @@ habits,routine,goals,streaks,daily,weekly,productivity,self care,tracker,growth
 
 ## URLs
 
-- **Marketing URL:** `https://jollysar.github.io/habit-tracker-v2/`
-- **Support URL:** `https://jollysar.github.io/habit-tracker-v2/support.html`
-- **Privacy Policy URL:** `https://jollysar.github.io/habit-tracker-v2/privacy.html`
+- **Marketing URL:** `https://jollysar.github.io/habit-tracker-v2/docs/`
+- **Support URL:** `https://jollysar.github.io/habit-tracker-v2/docs/support.html`
+- **Privacy Policy URL:** `https://jollysar.github.io/habit-tracker-v2/docs/privacy.html`
 
 The Pages workflow must successfully publish before these URLs are entered in App Store Connect.
 
