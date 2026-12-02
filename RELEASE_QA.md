@@ -8,7 +8,7 @@ Use this list on the exact archive intended for TestFlight. Test at minimum on o
 - [x] TypeScript and production web build pass.
 - [x] Rust checks and native tests pass.
 - [x] JavaScript dependency audit reports no vulnerability.
-- [x] Rust audit exception is reviewed and does not enter the compiled Apple graph.
+- [x] Rust audit exception is reviewed, documented in `SECURITY.md`, and its exploit condition is not reachable through Habitree's restore flow.
 - [x] iOS privacy manifest and Info.plist parse successfully.
 - [x] Every iOS icon is opaque, including the 1024×1024 App Store icon.
 - [x] iPhone and iPad are enabled in the Apple target.
@@ -16,7 +16,7 @@ Use this list on the exact archive intended for TestFlight. Test at minimum on o
 - [x] Unsigned arm64 iPhone/iPad device archive builds successfully.
 - [x] iPhone 17 Pro simulator launches and respects the notch, status bar, and home indicator.
 - [x] iPad (A16) simulator launches with reachable navigation and no system-UI collision.
-- [x] Final signed archive validates and uploads successfully to App Store Connect.
+- [ ] Final signed archive validates and uploads successfully to App Store Connect.
 
 ## iPhone and iPad smoke test
 
