@@ -24,7 +24,8 @@ jobs:
         run: cargo install cargo-audit --locked
 
       - name: Audit Rust dependencies
-        run: cargo audit --file src-tauri/Cargo.lock
+        # See SECURITY.md for the temporary SQLite advisory exception.
+        run: cargo audit --file src-tauri/Cargo.lock --ignore RUSTSEC-2026-0459
 
   verify:
     name: ${{ matrix.os }}
