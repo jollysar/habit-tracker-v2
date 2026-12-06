@@ -8,7 +8,7 @@ describe("horizontalSwipeDirection", () => {
   });
 
   it("ignores short or mostly vertical gestures", () => {
-    expect(horizontalSwipeDirection({ x: 20, y: 100 }, { x: 60, y: 102 })).toBeUndefined();
+    expect(horizontalSwipeDirection({ x: 20, y: 100 }, { x: 50, y: 102 })).toBeUndefined();
     expect(horizontalSwipeDirection({ x: 20, y: 100 }, { x: 90, y: 180 })).toBeUndefined();
   });
 

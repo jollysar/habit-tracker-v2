@@ -275,6 +275,11 @@ textarea {
 }
 
 @media (max-width: 63.999rem) {
+  .date-swipe-surface {
+    touch-action: pan-y;
+    overscroll-behavior-x: none;
+  }
+
   .mobile-page-safe {
     padding-top: calc(max(0.75rem, env(safe-area-inset-top)) + 0.5rem);
   }

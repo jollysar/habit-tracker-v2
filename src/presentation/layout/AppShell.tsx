@@ -171,7 +171,10 @@ export function AppShell({
 
   return (
     <div
-      className="app-shell min-h-screen bg-canvas text-ink-950 lg:grid"
+      className={cn(
+        "app-shell min-h-screen bg-canvas text-ink-950 lg:grid",
+        activeSection === "today" && "date-swipe-surface",
+      )}
       style={{ "--sidebar-width": `${effectiveSidebarWidth}px` } as CSSProperties}
     >
       <a

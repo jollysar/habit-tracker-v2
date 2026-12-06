@@ -163,16 +163,14 @@ export function TodayPage({
     if (lane === "weekly") onReorderHabits(weeklyOrderRef.current);
   };
 
-  const changeDateWithTransition = async (direction: "previous" | "next") => {
+  const changeDateWithTransition = (direction: "previous" | "next") => {
     if (dateTransitionInProgress.current) return;
     const interval = isDailyView ? 1 : 7;
     const offset = direction === "previous" ? -interval : interval;
     let candidate = addDaysToLocalDateKey(selectedDate, offset);
     if (direction === "next" && candidate > localDate) {
       if (selectedDate >= localDate) {
-        pageRef.current?.style.removeProperty("transform");
-        pageRef.current?.style.removeProperty("opacity");
-        pageRef.current?.style.removeProperty("will-change");
+        settleSwipePreview();
         return;
       }
       candidate = localDate;
@@ -192,46 +190,30 @@ export function TodayPage({
     }
 
     dateTransitionInProgress.current = true;
-    const exitDistance = Math.min(144, Math.max(118, window.innerWidth * 0.3));
-    const entryDistance = Math.min(72, Math.max(52, window.innerWidth * 0.15));
-    const outgoingX = direction === "previous" ? exitDistance : -exitDistance;
+    const entryDistance = Math.min(48, Math.max(34, window.innerWidth * 0.1));
     const incomingX = direction === "previous" ? -entryDistance : entryDistance;
-    const startingTransform = page.style.transform || "translate3d(0, 0, 0)";
-    const startingOpacity = page.style.opacity ? Number(page.style.opacity) : 1;
-    page.style.transform = "";
-    page.style.opacity = "";
+    page.getAnimations().forEach((animation) => animation.cancel());
     page.style.willChange = "transform, opacity";
-    let dateChanged = false;
+    page.style.transform = `translate3d(${incomingX}px, 0, 0)`;
+    page.style.opacity = "0.92";
+    onSelectDate(candidate);
 
-    try {
-      await page.animate(
+    window.requestAnimationFrame(() => {
+      const animation = page.animate(
         [
-          { transform: startingTransform, opacity: startingOpacity },
-          { transform: `translate3d(${outgoingX}px, 0, 0)`, opacity: 0.86 },
-        ],
-        { duration: 90, easing: "cubic-bezier(0.3, 0, 0.8, 0.15)", fill: "forwards" },
-      ).finished;
-
-      dateChanged = true;
-      onSelectDate(candidate);
-      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
-
-      await page.animate(
-        [
-          { transform: `translate3d(${incomingX}px, 0, 0)`, opacity: 0.86 },
+          { transform: `translate3d(${incomingX}px, 0, 0)`, opacity: 0.92 },
           { transform: "translate3d(0, 0, 0)", opacity: 1 },
         ],
-        { duration: 180, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" },
-      ).finished;
-    } catch {
-      if (!dateChanged) onSelectDate(candidate);
-    } finally {
-      page.getAnimations().forEach((animation) => animation.cancel());
-      page.style.transform = "";
-      page.style.opacity = "";
-      page.style.willChange = "";
-      dateTransitionInProgress.current = false;
-    }
+        { duration: 145, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+      );
+      void animation.finished.catch(() => undefined).finally(() => {
+        animation.cancel();
+        page.style.transform = "";
+        page.style.opacity = "";
+        page.style.willChange = "";
+        dateTransitionInProgress.current = false;
+      });
+    });
   };
 
   const settleSwipePreview = () => {
@@ -246,7 +228,7 @@ export function TodayPage({
         { transform: startingTransform, opacity: startingOpacity },
         { transform: "translate3d(0, 0, 0)", opacity: 1 },
       ],
-      { duration: 125, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+      { duration: 95, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
     );
     void animation.finished.catch(() => undefined).finally(() => {
       animation.cancel();
@@ -254,8 +236,8 @@ export function TodayPage({
     });
   };
 
-  const swipeHandlers = useHorizontalDateSwipe(
-    (direction) => { void changeDateWithTransition(direction); },
+  useHorizontalDateSwipe(
+    changeDateWithTransition,
     (horizontalDistance) => {
       const page = pageRef.current;
       if (!page || dateTransitionInProgress.current) return;
@@ -287,7 +269,6 @@ export function TodayPage({
     <div
       ref={pageRef}
       className="app-content-page mx-auto max-w-[1440px] touch-pan-y px-5 pb-4 pt-[calc(max(0px,env(safe-area-inset-top,0px)-0.25rem)+0.5rem)] sm:px-8 sm:py-9 xl:px-12"
-      {...swipeHandlers}
     >
       <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 flex-1">

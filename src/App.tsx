@@ -229,7 +229,7 @@ function App() {
   const localDateRef = useRef(localDate);
   const notificationOnboardingHandled = useRef(false);
   const notificationPlanRef = useRef<readonly PlannedNotification[]>([]);
-  const [habits, setHabits] = useState<readonly TodayHabit[]>(
+  const [, setHabits] = useState<readonly TodayHabit[]>(
     () => createDemoManagedHabits(localDate),
   );
   const [managedHabits, setManagedHabits] = useState<readonly ManagedHabit[]>(
@@ -260,9 +260,27 @@ function App() {
   const [dataError, setDataError] = useState<string | null>(null);
   const [notificationOnboardingOpen, setNotificationOnboardingOpen] = useState(false);
 
+  const displayedHabits = useMemo(
+    () => buildScheduledTodayHabits(
+      managedHabits,
+      completionHistory,
+      selectedHomeDate,
+      progressHistory,
+      weekStartsOn,
+      weeklyProgress,
+    ),
+    [
+      managedHabits,
+      completionHistory,
+      selectedHomeDate,
+      progressHistory,
+      weekStartsOn,
+      weeklyProgress,
+    ],
+  );
   const todayHabitLanes = useMemo(
-    () => splitTodayHabits(habits),
-    [habits],
+    () => splitTodayHabits(displayedHabits),
+    [displayedHabits],
   );
   const dashboard = useMemo(
     () => buildTodayDashboard(
@@ -299,12 +317,12 @@ function App() {
   );
   const editingHabit = habitDialog?.mode === "edit"
     ? managedHabits.find((habit) => habit.id === habitDialog.habitId) ??
-      habits.find((habit) => habit.id === habitDialog.habitId)
+      displayedHabits.find((habit) => habit.id === habitDialog.habitId)
     : undefined;
   const habitToDelete = managedHabits.find(
     (habit) => habit.id === habitToDeleteId,
-  ) ?? habits.find((habit) => habit.id === habitToDeleteId);
-  const habitToLog = habits.find((habit) => habit.id === habitToLogId);
+  ) ?? displayedHabits.find((habit) => habit.id === habitToDeleteId);
+  const habitToLog = displayedHabits.find((habit) => habit.id === habitToLogId);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -378,7 +396,7 @@ function App() {
       try {
         await habitRepository.ensureStarterData(demoTodayHabits, localDate);
         const saved = await readPersistentHabitData(
-          habitRepository, localDate, weekStartsOn, selectedHomeDate,
+          habitRepository, localDate, weekStartsOn, localDate,
         );
         if (!cancelled) {
           setHabits(saved.today);
@@ -430,7 +448,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [habitRepository, localDate, selectedHomeDate]);
+  }, [habitRepository, localDate]);
 
   const openAddHabit = () => {
     setHabitDialog({ mode: "add" });
@@ -604,9 +622,9 @@ function App() {
   };
 
   const handleToggleHabit = (habitId: string) => {
-    const currentHabit = habits.find((habit) => habit.id === habitId);
+    const currentHabit = displayedHabits.find((habit) => habit.id === habitId);
     if (!currentHabit) return;
-    const nextHabits = toggleHabitCompletion(habits, habitId);
+    const nextHabits = toggleHabitCompletion(displayedHabits, habitId);
     const nextHabit = nextHabits.find((habit) => habit.id === habitId);
     if (!nextHabit) return;
     setHabits(nextHabits);
@@ -643,7 +661,7 @@ function App() {
   };
 
   const handleSkipHabit = (habitId: string) => {
-    const nextHabits = markHabitSkipped(habits, habitId);
+    const nextHabits = markHabitSkipped(displayedHabits, habitId);
     const nextHabit = nextHabits.find((habit) => habit.id === habitId);
     if (!nextHabit) return;
     setHabits(nextHabits);
@@ -727,7 +745,7 @@ function App() {
   };
 
   const handleSaveWeeklyValue = (habitId: string, value: number) => {
-    const habit = habits.find((item) => item.id === habitId) ??
+    const habit = displayedHabits.find((item) => item.id === habitId) ??
       managedHabits.find((item) => item.id === habitId);
     const goal = todayHighlights.weeklyGoals.find((item) => item.id === habitId);
     if (!habit || !goal) return;
