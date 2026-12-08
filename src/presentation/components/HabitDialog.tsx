@@ -38,6 +38,7 @@ interface HabitDialogProps {
   readonly habit?: TodayHabit;
   readonly categories: readonly HabitCategory[];
   readonly defaultStartDate: string;
+  readonly defaultCadence?: "daily" | "weekly";
   readonly reminder?: HabitReminder;
   readonly onClose: () => void;
   readonly onSave: (habit: HabitDraft) => void;
@@ -72,6 +73,7 @@ export function HabitDialog({
   habit,
   categories,
   defaultStartDate,
+  defaultCadence = "daily",
   reminder,
   onClose,
   onSave,
@@ -80,7 +82,7 @@ export function HabitDialog({
   const nameInputRef = useRef<HTMLInputElement>(null);
   const advancedSectionRef = useRef<HTMLElement>(null);
   const dialogRef = useDialogFocus<HTMLElement>(open, onClose);
-  const [creationCadence, setCreationCadence] = useState<"daily" | "weekly">("daily");
+  const [creationCadence, setCreationCadence] = useState<"daily" | "weekly">(defaultCadence);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [type, setType] = useState<HabitType>("binary");
@@ -106,11 +108,12 @@ export function HabitDialog({
 
   useEffect(() => {
     if (!open) return;
-    setCreationCadence(habit
+    const cadence = habit
       ? habit.schedule?.type === "weekly_frequency" || habit.schedule?.type === "weekly_target"
         ? "weekly"
         : "daily"
-      : "daily");
+      : defaultCadence;
+    setCreationCadence(cadence);
     setName(habit?.name ?? "");
     setDescription(habit?.description ?? "");
     setType(habit?.type ?? "binary");
@@ -118,7 +121,7 @@ export function HabitDialog({
     setTargetValue(String(habit?.targetValue ?? 1));
     setTargetUnit(habit?.targetUnit ?? "");
     setCategoryId(habit?.categoryId ?? "");
-    setScheduleType(habit?.schedule?.type ?? "daily");
+    setScheduleType(habit?.schedule?.type ?? (cadence === "weekly" ? "weekly_frequency" : "daily"));
     setDaysOfWeek(habit?.schedule?.daysOfWeek ?? ["mon", "wed", "fri"]);
     setWeeklyAmount(
       String(
@@ -135,7 +138,7 @@ export function HabitDialog({
     setReminderEnabled(reminder?.enabled ?? false);
     setReminderTime(reminder?.time ?? "09:00");
     setError("");
-  }, [defaultStartDate, habit, open, reminder]);
+  }, [defaultCadence, defaultStartDate, habit, open, reminder]);
 
   useEffect(() => {
     if (!open) return;
@@ -148,10 +151,39 @@ export function HabitDialog({
 
   useEffect(() => {
     if (!open) return;
+    const root = document.documentElement;
+    const scrollTop = window.scrollY;
+    const previousRootOverflow = root.style.overflow;
+    const previousRootOverscroll = root.style.overscrollBehavior;
     const previousOverflow = document.body.style.overflow;
+    const previousOverscroll = document.body.style.overscrollBehavior;
+    const previousPosition = document.body.style.position;
+    const previousTop = document.body.style.top;
+    const previousLeft = document.body.style.left;
+    const previousRight = document.body.style.right;
+    const previousWidth = document.body.style.width;
+    root.style.overflow = "hidden";
+    root.style.overscrollBehavior = "none";
     document.body.style.overflow = "hidden";
+    document.body.style.overscrollBehavior = "none";
+    document.body.style.position = "fixed";
+    document.body.style.top = `${-scrollTop}px`;
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.width = "100%";
     return () => {
+      root.style.overflow = previousRootOverflow;
+      root.style.overscrollBehavior = previousRootOverscroll;
       document.body.style.overflow = previousOverflow;
+      document.body.style.overscrollBehavior = previousOverscroll;
+      document.body.style.position = previousPosition;
+      document.body.style.top = previousTop;
+      document.body.style.left = previousLeft;
+      document.body.style.right = previousRight;
+      document.body.style.width = previousWidth;
+      if (scrollTop > 0) {
+        window.scrollTo({ top: scrollTop, left: 0, behavior: "auto" });
+      }
     };
   }, [open]);
 
@@ -227,7 +259,7 @@ export function HabitDialog({
   return (
     <div
       className={cn(
-        "mobile-dialog-layer fixed inset-0 z-[90] flex h-[100dvh] items-end justify-center bg-ink-950/45 backdrop-blur-[2px] sm:grid sm:place-items-center sm:p-4",
+        "mobile-dialog-layer fixed inset-0 z-[90] flex h-[100dvh] w-screen max-w-full items-end justify-center overflow-hidden overscroll-none bg-ink-950/45 backdrop-blur-[2px] sm:grid sm:place-items-center sm:p-4",
         "mobile-app-screen",
       )}
       role="presentation"
@@ -235,7 +267,7 @@ export function HabitDialog({
     >
       <section
         ref={dialogRef}
-        className="habit-editor-screen fluid-scroll max-h-[calc(100dvh-max(0.5rem,env(safe-area-inset-top)))] w-full max-w-2xl overflow-hidden overscroll-contain rounded-t-[2rem] bg-surface px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-5 shadow-2xl sm:max-h-[calc(100vh-2rem)] sm:overflow-y-auto sm:rounded-3xl sm:p-6"
+        className="habit-editor-screen fluid-scroll max-h-[calc(100dvh-max(0.5rem,env(safe-area-inset-top)))] w-full max-w-2xl overflow-hidden overscroll-none rounded-t-[2rem] bg-surface px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-5 shadow-2xl sm:max-h-[calc(100vh-2rem)] sm:overflow-y-auto sm:overscroll-contain sm:rounded-3xl sm:p-6"
         role="dialog"
         aria-modal="true"
         aria-labelledby="habit-dialog-title"
@@ -255,7 +287,7 @@ export function HabitDialog({
           </Button>
         </div>
 
-        <form className="habit-editor-form fluid-scroll mt-5 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain pr-0.5 sm:overflow-visible sm:pr-0" onSubmit={handleSubmit}>
+        <form className="habit-editor-form fluid-scroll mt-5 flex min-h-0 w-full min-w-0 flex-1 touch-pan-y flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain sm:overflow-visible" onSubmit={handleSubmit}>
           {!habit && (
             <fieldset>
               <legend className="sr-only">Habit cadence</legend>

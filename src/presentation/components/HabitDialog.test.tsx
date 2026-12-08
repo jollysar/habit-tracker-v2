@@ -21,12 +21,13 @@ afterEach(() => {
   document.body.style.overflow = "";
 });
 
-function renderDialog() {
+function renderDialog(defaultCadence: "daily" | "weekly" = "daily") {
   render(
     <HabitDialog
       open
       categories={[]}
       defaultStartDate="2026-11-28"
+      defaultCadence={defaultCadence}
       onClose={vi.fn()}
       onSave={vi.fn()}
     />,
@@ -34,6 +35,13 @@ function renderDialog() {
 }
 
 describe("HabitDialog mobile form", () => {
+  it("opens directly in the requested weekly cadence", () => {
+    renderDialog("weekly");
+
+    expect(screen.getByRole("tab", { name: "weekly" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("button", { name: "Times per week" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("shows each tree once in a single transforming picker", () => {
     renderDialog();
 

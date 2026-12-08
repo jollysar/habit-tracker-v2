@@ -79,7 +79,7 @@ import {
 import { AppShell, type AppSection } from "./presentation/layout/AppShell";
 import { CalendarPage } from "./presentation/pages/CalendarPage";
 import { SettingsPage } from "./presentation/pages/SettingsPage";
-import { TodayPage } from "./presentation/pages/TodayPage";
+import { TodayPage, type HomeView } from "./presentation/pages/TodayPage";
 
 type WeekStart = "mon" | "sun";
 const NOTIFICATION_ONBOARDING_KEY = "native_notification_prompt_complete_v2";
@@ -226,6 +226,7 @@ function App() {
   const habitRepository = useMemo(createHabitRepository, []);
   const [localDate, setLocalDate] = useState(() => toLocalDateKey(new Date()));
   const [selectedHomeDate, setSelectedHomeDate] = useState(localDate);
+  const [homeView, setHomeView] = useState<HomeView>("daily");
   const localDateRef = useRef(localDate);
   const notificationOnboardingHandled = useRef(false);
   const notificationPlanRef = useRef<readonly PlannedNotification[]>([]);
@@ -253,7 +254,7 @@ function App() {
   );
   const [categories, setCategories] = useState<readonly HabitCategory[]>(demoCategories);
   const [habitDialog, setHabitDialog] = useState<
-    { mode: "add" } | { mode: "edit"; habitId: string } | null
+    { mode: "add"; cadence: HomeView } | { mode: "edit"; habitId: string } | null
   >(null);
   const [habitToDeleteId, setHabitToDeleteId] = useState<string | null>(null);
   const [habitToLogId, setHabitToLogId] = useState<string | null>(null);
@@ -450,8 +451,8 @@ function App() {
     };
   }, [habitRepository, localDate]);
 
-  const openAddHabit = () => {
-    setHabitDialog({ mode: "add" });
+  const openAddHabit = (cadence: HomeView = "daily") => {
+    setHabitDialog({ mode: "add", cadence });
   };
 
   const navigateToSection = (section: AppSection) => {
@@ -472,7 +473,7 @@ function App() {
       const modalOpen = habitDialog !== null || habitToDeleteId !== null || habitToLogId !== null;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "n") {
         event.preventDefault();
-        if (!modalOpen) openAddHabit();
+        if (!modalOpen) openAddHabit(activeSection === "today" ? homeView : "daily");
         return;
       }
       if (!event.altKey || event.metaKey || event.ctrlKey || modalOpen) return;
@@ -487,7 +488,7 @@ function App() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [habitDialog, habitToDeleteId, habitToLogId]);
+  }, [activeSection, habitDialog, habitToDeleteId, habitToLogId, homeView]);
 
   const refreshPersistentData = async () => {
     if (!habitRepository) return;
@@ -1021,7 +1022,7 @@ function App() {
     <AppShell
       activeSection={activeSection}
       onNavigate={navigateToSection}
-      onAddHabit={openAddHabit}
+      onAddHabit={() => openAddHabit(activeSection === "today" ? homeView : "daily")}
       overlayOpen={habitDialog !== null || habitToDeleteId !== null || habitToLogId !== null}
     >
       {dataError && (
@@ -1039,6 +1040,8 @@ function App() {
 
       {activeSection === "today" && (
         <TodayPage
+          activeView={homeView}
+          onViewChange={setHomeView}
           dashboard={dashboard}
           weekDateLabel={selectedWeek.dateLabel}
           weeklyHabits={weeklyHabitsWithStatistics}
@@ -1095,6 +1098,7 @@ function App() {
         habit={editingHabit}
         categories={categories}
         defaultStartDate={localDate}
+        defaultCadence={habitDialog?.mode === "add" ? habitDialog.cadence : "daily"}
         reminder={editingHabit ? reminders.find((item) => item.habitId === editingHabit.id) : undefined}
         onClose={() => setHabitDialog(null)}
         onSave={handleSaveHabit}

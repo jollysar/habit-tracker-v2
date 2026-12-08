@@ -43,6 +43,8 @@
 html,
 body,
 #root {
+  width: 100%;
+  max-width: 100%;
   min-width: 320px;
   min-height: 100%;
   margin: 0;
@@ -56,8 +58,19 @@ html {
 body {
   min-height: 100vh;
   overflow-x: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   -webkit-overflow-scrolling: touch;
   transition: color var(--motion-snappy), background-color var(--motion-snappy);
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
 }
 
 .app-content-page {
@@ -290,6 +303,9 @@ textarea {
   }
 
   .mobile-app-screen {
+    max-width: 100vw;
+    overflow: hidden !important;
+    overscroll-behavior: none;
     padding: 0 !important;
     background: var(--color-surface) !important;
     backdrop-filter: none !important;
@@ -302,6 +318,9 @@ textarea {
     width: 100%;
     max-width: none;
     flex-direction: column;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: pan-y;
     border: 0;
     border-radius: 0;
     padding-top: calc(max(1.25rem, env(safe-area-inset-top)) + 0.5rem);
@@ -310,12 +329,22 @@ textarea {
   }
 
   .habit-editor-screen {
+    width: 100vw;
+    max-width: 100vw;
     min-height: 0;
   }
 
   .habit-editor-form {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
     scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
     -webkit-overflow-scrolling: touch;
+  }
+
+  .habit-editor-form > * {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .habit-gesture-row {

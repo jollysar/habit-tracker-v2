@@ -17,10 +17,12 @@ import { moveHabitId } from "../hooks/reorderHabitIds";
 import { addDaysToLocalDateKey } from "../../application/dates/localDate";
 import { startOfLocalWeek } from "../../application/scheduling/habitScheduling";
 
-type HomeView = "daily" | "weekly";
+export type HomeView = "daily" | "weekly";
 const homeViews: readonly HomeView[] = ["daily", "weekly"];
 
 interface TodayPageProps {
+  readonly activeView: HomeView;
+  readonly onViewChange: (view: HomeView) => void;
   readonly dashboard: TodayDashboard;
   readonly weekDateLabel: string;
   readonly weeklyHabits: readonly TodayHabit[];
@@ -32,7 +34,7 @@ interface TodayPageProps {
   readonly weekStartsOn: Extract<Weekday, "mon" | "sun">;
   readonly onSelectDate: (date: string) => void;
   readonly onReturnToToday: () => void;
-  readonly onAddHabit: () => void;
+  readonly onAddHabit: (cadence: HomeView) => void;
   readonly onEditHabit: (habitId: string) => void;
   readonly onToggleHabit: (habitId: string) => void;
   readonly onSkipHabit: (habitId: string) => void;
@@ -44,6 +46,8 @@ interface TodayPageProps {
 }
 
 export function TodayPage({
+  activeView,
+  onViewChange,
   dashboard,
   weekDateLabel,
   weeklyHabits,
@@ -65,7 +69,6 @@ export function TodayPage({
   onSaveWeeklyValue,
   onReorderHabits,
 }: TodayPageProps) {
-  const [activeView, setActiveView] = useState<HomeView>("daily");
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
   const dateTransitionInProgress = useRef(false);
@@ -81,6 +84,10 @@ export function TodayPage({
   const isCurrentWeek = startOfLocalWeek(selectedDate, weekStartsOn)
     === startOfLocalWeek(localDate, weekStartsOn);
   const isCurrentPeriod = isDailyView ? isToday : isCurrentWeek;
+  const canNavigateForward = addDaysToLocalDateKey(
+    selectedDate,
+    isDailyView ? 1 : 7,
+  ) <= localDate;
   const allHabits = useMemo(
     () => dashboard.sections.flatMap((section) => section.habits),
     [dashboard.sections],
@@ -241,6 +248,12 @@ export function TodayPage({
     (horizontalDistance) => {
       const page = pageRef.current;
       if (!page || dateTransitionInProgress.current) return;
+      if (horizontalDistance < 0 && !canNavigateForward) {
+        page.style.transform = "";
+        page.style.opacity = "";
+        page.style.willChange = "";
+        return;
+      }
       const travel = Math.max(-112, Math.min(112, horizontalDistance * 0.72));
       page.style.willChange = "transform, opacity";
       page.style.transform = `translate3d(${travel}px, 0, 0)`;
@@ -348,7 +361,7 @@ export function TodayPage({
         </div>
 
         <div className="hidden flex-wrap items-center gap-2 lg:flex lg:pt-1">
-          <Button className="h-[60px] px-6 text-base" onClick={onAddHabit} aria-keyshortcuts="Meta+N Control+N">
+          <Button className="h-[60px] px-6 text-base" onClick={() => onAddHabit(activeView)} aria-keyshortcuts="Meta+N Control+N">
             <Plus size={17} strokeWidth={2.5} aria-hidden="true" />
             Add habit
             <kbd className="ml-1 rounded-full bg-white/15 px-1.5 py-0.5 font-sans text-[10px]">⌘N</kbd>
@@ -375,12 +388,12 @@ export function TodayPage({
               homeViews,
               activeView,
               (nextView) => {
-                setActiveView(nextView);
+                onViewChange(nextView);
                 setDatePickerOpen(false);
               },
             )}
             onClick={() => {
-              setActiveView(view);
+              onViewChange(view);
               setDatePickerOpen(false);
             }}
           >
@@ -413,7 +426,7 @@ export function TodayPage({
           {isDailyView ? (
             <section aria-label="Today’s habits" role="tabpanel">
               {orderedDailyHabits.length === 0 ? (
-                <HabitEmptyState onAddHabit={onAddHabit} />
+                <HabitEmptyState onAddHabit={() => onAddHabit("daily")} />
               ) : (
                 <div className="space-y-2">
                   {orderedDailyHabits.map((habit) => (
@@ -427,7 +440,7 @@ export function TodayPage({
           ) : (
             <section aria-label="Weekly habits" role="tabpanel">
               {weeklyHabits.length === 0 ? (
-                <HabitEmptyState onAddHabit={onAddHabit} />
+                <HabitEmptyState onAddHabit={() => onAddHabit("weekly")} />
               ) : (
                 <div className="space-y-2">
                   {orderedWeeklyHabits.map((habit) => {
